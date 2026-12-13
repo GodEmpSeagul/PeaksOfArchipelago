@@ -13,6 +13,7 @@ using static PeaksOfArchipelago.GameData.LocationIDs;
 using static PeaksOfArchipelago.GameData.ItemTypes;
 using Color = UnityEngine.Color;
 using PeaksOfArchipelago.MonoBehaviours;
+using Newtonsoft.Json;
 
 namespace PeaksOfArchipelago.Session
 {
@@ -47,6 +48,9 @@ namespace PeaksOfArchipelago.Session
 
         private int itemCount = 0;
 
+        private int deathLinkCount = -1;
+        private int deathLinkAmnesty = -1;
+
 
         public Connection()
         {
@@ -72,7 +76,7 @@ namespace PeaksOfArchipelago.Session
 
             Task connectTask = session.ConnectAsync();
 
-            if (await Task.WhenAny(connectTask, Task.Delay(4000)) != connectTask)
+            if (await Task.WhenAny(connectTask, Task.Delay(10000)) != connectTask)
             {
                 logger.LogError("Connection timed out");
                 logger.LogInfo("Pushing to chat");
@@ -105,6 +109,7 @@ namespace PeaksOfArchipelago.Session
             logger.LogInfo($"Logged in as {username}");
             session.SetClientState(ArchipelagoClientState.ClientConnected);
             slotOptions = ((LoginSuccessful)result).SlotData;
+            PeaksOfArchipelago.Logger.LogInfo($"Slot Options: {JsonConvert.SerializeObject(slotOptions)}");
             session.DataStorage["ItemCount"].Initialize(0);
             session.DataStorage["SaveSlot"].Initialize(-1);
             session.DataStorage["SlotType"].Initialize((int)SlotType.None);
@@ -114,7 +119,9 @@ namespace PeaksOfArchipelago.Session
             {
                 deathLinkService = session.CreateDeathLinkService();
                 deathLinkService.EnableDeathLink();
-
+                deathLinkAmnesty = settings.deathLinkAmnesty;
+                deathLinkCount = settings.deathLinkAmnesty;
+                logger.LogInfo($"Deathlink enabled with {deathLinkCount} amnesties");
                 deathLinkService.OnDeathLinkReceived += (deathLinkObject) =>
                 {
                     logger.LogInfo(deathLinkObject.Source + deathLinkObject.Cause);
@@ -218,14 +225,24 @@ namespace PeaksOfArchipelago.Session
         }
 
         internal void HandleDeath()
-        {
+        {    
             if (playerKilled)
             {
                 playerKilled = false;
                 return;
             }
-            logger.LogInfo("sending Deathlink");
-            deathLinkService?.SendDeathLink(new DeathLink(session.Players.GetPlayerAliasAndName(session.ConnectionInfo.Slot), "Fell off."));
+            deathLinkCount--;
+            if (deathLinkCount > 0)
+            {
+                logger.LogInfo("Deathlink amnesty, not sending deathlink. Remaining amnesties: " + deathLinkCount);
+                return;
+            }
+            else
+            {
+                deathLinkCount = deathLinkAmnesty; 
+                logger.LogInfo("sending Deathlink");
+                deathLinkService?.SendDeathLink(new DeathLink(session.Players.GetPlayerAliasAndName(session.ConnectionInfo.Slot), "Fell off."));
+            }
         }
 
         private void LoadData()

@@ -121,16 +121,48 @@ namespace PeaksOfArchipelago
 
         internal void OnConnectionSuccesful(SessionSettings settings)
         {
-            CheckGameVersion versionChecker = GameObject.FindObjectOfType<CheckGameVersion>();
+            MonoBehaviour versionChecker = null;
+            foreach (var candidate in UnityEngine.Object.FindObjectsOfType<MonoBehaviour>())
+            {
+                if (candidate.GetType().Name == "CheckGameVersion")
+                {
+                    versionChecker = candidate;
+                    break;
+                }
+            }
+
             if (versionChecker == null)
             {
                 Logger.LogError("Couldn't find version checker object in scene!");
             }
-            else if (versionChecker.CheckGOGDLCInstall() || versionChecker.CheckDLCInstall())
+            else
             {
-                hasDLCInstalled = true;
-                Logger.LogInfo("DLC detected!");
+                var type = versionChecker.GetType();
+                bool hasDetectedDLC = false;
+
+                foreach (var methodName in new[] { "CheckGOGDLCInstall", "CheckDLCInstall" })
+                {
+                    var method = type.GetMethod(methodName);
+                    if (method == null)
+                    {
+                        continue;
+                    }
+
+                    var result = method.Invoke(versionChecker, null);
+                    if (result is bool isDLCInstalled && isDLCInstalled)
+                    {
+                        hasDetectedDLC = true;
+                        break;
+                    }
+                }
+
+                if (hasDetectedDLC)
+                {
+                    hasDLCInstalled = true;
+                    Logger.LogInfo("DLC detected!");
+                }
             }
+
             ui.SetDLCWarning(!hasDLCInstalled && settings.enableDLC);
         }
 

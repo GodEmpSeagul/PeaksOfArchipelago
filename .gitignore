@@ -369,5 +369,6 @@ PeaksOfArchipelago/Paths.props
 /Assets/AssetBundles/AssetBundles
 *.manifest
 /PeaksOfArchipelago/Paths.props
+/Lib
 
 Release/

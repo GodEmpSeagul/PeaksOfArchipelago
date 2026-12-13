@@ -1,3 +1,14 @@
+## [2.2.2] - 2026-11-12
+
+### Added
+
+- Death Amnestity Support
+
+### Changed
+
+- Added fix for Ropes despawning when total ropes exceeds 42 (Credit to ItsSeafoamy)
+- Added fix for Time Attacks not pointing at correct peaks (Credit to ItsSeafoamy)
+
 ## [2.2.1] - 2026-04-22
 
 ### Added

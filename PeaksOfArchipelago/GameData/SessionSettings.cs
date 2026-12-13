@@ -36,6 +36,7 @@
         public const int SETTINGSVER = 3;
 
         public bool deathLinkEnabled = false;
+        public int deathLinkAmnesty;
         public RopeUnlockMode ropeUnlockMode = RopeUnlockMode.NORMAL;
         public Goal goal = Goal.ALL_PEAKS;
         public GameMode gameMode = GameMode.BOOK_UNLOCK;
@@ -66,6 +67,8 @@
             }
 
             deathLinkEnabled = LoadIntFromDict(optionsDict, "deathLink", false) == 1;
+            deathLinkAmnesty = optionsDict.TryGetValue("deathLinkAmnesty" , out var amnestyValue) ? Convert.ToInt32(amnestyValue) : 1;
+            PeaksOfArchipelago.Logger.LogInfo($"Death Link Amnesty: {deathLinkAmnesty}");
             ropeUnlockMode = (RopeUnlockMode)LoadIntFromDict(optionsDict, "ropeUnlockMode", RopeUnlockMode.NORMAL);
             goal = (Goal)LoadIntFromDict(optionsDict, "goal", Goal.ALL_PEAKS);
             gameMode = (GameMode)LoadIntFromDict(optionsDict, "gameMode", GameMode.BOOK_UNLOCK);
